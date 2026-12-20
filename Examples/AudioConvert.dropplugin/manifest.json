@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.1",
+  "id": "org.example.dropforge.audio",
+  "name": "MP3 离线转码",
+  "version": "1.0.0",
+  "runtime": "cli",
+  "network": false,
+  "entry": "bin/run",
+  "timeoutSeconds": 1800,
+  "actions": [{
+    "id": "example_mp3_convert",
+    "operation": "convert",
+    "title": "MP3 转 WAV 或 OGG",
+    "icon": "waveform",
+    "category": "specialized",
+    "match": {"extensions":["mp3"],"minCount":1},
+    "paramsUI": [{
+      "key":"format","type":"select","label":"目标格式","required":true,
+      "options":["WAV","OGG (Opus)"]
+    }],
+    "outputBehavior": "shelf_bubble"
+  }]
+}

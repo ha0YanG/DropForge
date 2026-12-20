@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "1.0",
+  "id": "local.dropforge.image",
+  "name": "图片工具箱",
+  "version": "0.2.0",
+  "runtime": "cli",
+  "entry": "ForgeWorker",
+  "timeoutSeconds": 600,
+  "actions": [
+    {
+      "id": "cutout",
+      "title": "移除背景 · 透明 PNG",
+      "icon": "person.crop.rectangle",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "jpg",
+          "jpeg",
+          "jpe",
+          "jfif",
+          "png",
+          "webp",
+          "heic",
+          "heif",
+          "tif",
+          "tiff",
+          "bmp",
+          "gif",
+          "avif"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "jpeg",
+      "title": "转换为 JPG",
+      "icon": "photo",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "jpg",
+          "jpeg",
+          "jpe",
+          "jfif",
+          "png",
+          "webp",
+          "heic",
+          "heif",
+          "tif",
+          "tiff",
+          "bmp",
+          "gif",
+          "avif"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "webp",
+      "title": "转换为 WebP",
+      "icon": "globe",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "jpg",
+          "jpeg",
+          "jpe",
+          "jfif",
+          "png",
+          "webp",
+          "heic",
+          "heif",
+          "tif",
+          "tiff",
+          "bmp",
+          "gif",
+          "avif"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "tiff",
+      "title": "转换为 TIF",
+      "icon": "photo.on.rectangle",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "jpg",
+          "jpeg",
+          "jpe",
+          "jfif",
+          "png",
+          "webp",
+          "heic",
+          "heif",
+          "tif",
+          "tiff",
+          "bmp",
+          "gif",
+          "avif"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "half",
+      "title": "宽高缩小至 50%",
+      "icon": "arrow.down.right.and.arrow.up.left",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "jpg",
+          "jpeg",
+          "jpe",
+          "jfif",
+          "png",
+          "webp",
+          "heic",
+          "heif",
+          "tif",
+          "tiff",
+          "bmp",
+          "gif",
+          "avif"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    }
+  ]
+}

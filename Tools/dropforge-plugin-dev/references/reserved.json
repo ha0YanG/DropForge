@@ -1,0 +1,40 @@
+{
+  "host": "0.4.3",
+  "reservedActions": [
+    "desktop",
+    "tar"
+  ],
+  "builtins": {
+    "local.dropforge.archive": [
+      "extract",
+      "extract_to",
+      "extract_to_temp"
+    ],
+    "local.dropforge.image": [
+      "cutout",
+      "jpeg",
+      "webp",
+      "tiff",
+      "half"
+    ],
+    "local.dropforge.markdown": [
+      "md_pdf",
+      "md_txt",
+      "md_docx"
+    ],
+    "local.dropforge.pack": [
+      "pack7"
+    ],
+    "local.dropforge.pdf": [
+      "merge_pdf",
+      "split_pdf",
+      "long_pdf",
+      "slides_pdf"
+    ],
+    "local.dropforge.word": [
+      "word_pdf",
+      "word_long",
+      "word_md"
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0",
+  "id": "local.dropforge.word",
+  "name": "Word 工具箱",
+  "version": "0.4.0",
+  "runtime": "cli",
+  "entry": "ForgeWorker",
+  "timeoutSeconds": 600,
+  "actions": [
+    {
+      "id": "word_pdf",
+      "title": "导出 PDF",
+      "icon": "doc.richtext",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "doc",
+          "docx"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "word_long",
+      "title": "导出 PNG 长图",
+      "icon": "rectangle.portrait",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "doc",
+          "docx"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "word_md",
+      "title": "导出 Markdown",
+      "icon": "text.alignleft",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "doc",
+          "docx"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "1.0",
+  "id": "local.dropforge.pdf",
+  "name": "PDF 工具箱",
+  "version": "0.2.0",
+  "runtime": "cli",
+  "entry": "ForgeWorker",
+  "timeoutSeconds": 600,
+  "actions": [
+    {
+      "id": "merge_pdf",
+      "title": "合并 PDF",
+      "icon": "doc.on.doc",
+      "category": "specialized",
+      "match": {
+        "minCount": 2,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "pdf"
+        ]
+      },
+      "outputBehavior": "shelf_bubble",
+      "paramsUI": [
+        {
+          "key": "reorder_list",
+          "type": "reorder_list",
+          "label": "合并 PDF",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "split_pdf",
+      "title": "拆分 PDF",
+      "icon": "scissors",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": 1,
+        "allowDirectories": false,
+        "extensions": [
+          "pdf"
+        ]
+      },
+      "outputBehavior": "shelf_bubble",
+      "paramsUI": [
+        {
+          "key": "page_split",
+          "type": "page_split",
+          "label": "拆分 PDF",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "long_pdf",
+      "title": "导出 PNG 长图",
+      "icon": "rectangle.portrait",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "pdf"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "slides_pdf",
+      "title": "导出 PPTX · 每页一张图片",
+      "icon": "rectangle.on.rectangle",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "pdf"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    }
+  ]
+}

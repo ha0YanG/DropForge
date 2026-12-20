@@ -1,0 +1,16 @@
+DropForge third-party notices
+
+The source repository includes the presentation theme and license notices.
+Local application builds also bundle the two separately fetched command-line tools.
+
+7-Zip 26.06, Igor Pavlov, LGPL with additional component terms. See 7Zip-LICENSE.txt.
+Binary https://github.com/ip7z/7zip/releases/download/26.06/7z2606-mac.tar.xz
+Source https://github.com/ip7z/7zip/tree/26.06
+Archive SHA-256 b6f17920b4240940461dac8ef4009891881ac44d2a5ead625ede2ec8472185dd
+
+cwebp from libwebp 1.6.0, Google, see WebP-LICENSE.txt.
+https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0-mac-arm64.tar.gz
+Archive SHA-256 bc6bf84cc70f3f8574fba797d1e4a7dea4feebe9fa4be919f202413ea2b3b8f2
+
+theme1.xml from the python-pptx 1.0.2 default template. See PPTX-LICENSE.txt.
+https://github.com/scanny/python-pptx

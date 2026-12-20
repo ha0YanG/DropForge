@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.1",
+  "id": "org.example.dropforge.zip",
+  "name": "离线 ZIP 打包",
+  "version": "1.0.0",
+  "network": false,
+  "runtime": "cli",
+  "entry": "bin/run",
+  "timeoutSeconds": 600,
+  "actions": [{
+    "id": "example_zip",
+    "operation": "pack",
+    "title": "打包为 ZIP",
+    "icon": "archivebox",
+    "category": "specialized",
+    "match": {"minCount": 1},
+    "paramsUI": [{"key":"store","type":"toggle","label":"仅打包，不压缩"}],
+    "outputBehavior": "shelf_bubble"
+  }]
+}

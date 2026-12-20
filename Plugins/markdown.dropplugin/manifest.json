@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0",
+  "id": "local.dropforge.markdown",
+  "name": "Markdown 工具箱",
+  "version": "0.4.0",
+  "runtime": "cli",
+  "entry": "ForgeWorker",
+  "timeoutSeconds": 600,
+  "actions": [
+    {
+      "id": "md_pdf",
+      "title": "导出 PDF",
+      "icon": "doc.richtext",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "md",
+          "markdown"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "md_txt",
+      "title": "导出纯文本 TXT",
+      "icon": "text.alignleft",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "md",
+          "markdown"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "md_docx",
+      "title": "导出 Word 文档",
+      "icon": "doc.text",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "md",
+          "markdown"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    }
+  ]
+}

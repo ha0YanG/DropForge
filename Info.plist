@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+ <key>CFBundleExecutable</key><string>DropForge</string>
+ <key>CFBundleIdentifier</key><string>local.dropforge.mac</string>
+ <key>CFBundleName</key><string>DropForge</string>
+ <key>CFBundleIconFile</key><string>DropForge</string>
+ <key>CFBundlePackageType</key><string>APPL</string>
+ <key>CFBundleVersion</key><string>9</string>
+ <key>CFBundleShortVersionString</key><string>0.4.3</string>
+ <key>LSMinimumSystemVersion</key><string>26.0</string>
+ <key>LSUIElement</key><true/>
+ <key>NSHighResolutionCapable</key><true/>
+ <key>NSDesktopFolderUsageDescription</key><string>将你选择的文件拷贝到桌面，或保存来自不同目录的打包结果。</string>
+ <key>NSDocumentsFolderUsageDescription</key><string>读取所选文稿并在原目录保存打包结果。</string>
+ <key>NSDownloadsFolderUsageDescription</key><string>读取所选下载文件并在原目录保存打包结果。</string>
+ <key>NSAppleEventsUsageDescription</key><string>仅在你选择将 Word 转为 PDF 或长图时，使用 Word 或 Pages 打开临时副本并导出，以保留原排版。</string>
+</dict>
+</plist>

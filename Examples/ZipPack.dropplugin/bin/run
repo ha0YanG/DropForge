@@ -1,0 +1,44 @@
+#!/usr/bin/python3 -I
+"""Package ordinary files unchanged. No path prefixes or replacement of inputs."""
+import json
+from pathlib import Path
+import sys
+import unicodedata
+import zipfile
+
+
+def process(job):
+    def send(kind, **fields):
+        print(json.dumps(dict(type=kind, taskId=job["taskId"], **fields), ensure_ascii=False), flush=True)
+
+    def fail(code, text):
+        send("result", status="error", errorCode=code, errorMessage=text)
+
+    if job.get("type") != "execute" or job.get("actionId") != "example_zip":
+        return fail("ACTION", "请核对动作 ID。")
+    files = job["inputs"]
+    store = job["params"].get("store", "false")
+    if not files or store not in ("true", "false"):
+        return fail("PARAMS", "请选择文件并检查打包方式。")
+    output = Path(job["outputDir"]) / "归档.zip"
+    names = set()
+    for source in files:
+        name = Path(source).name
+        key = unicodedata.normalize("NFC", name).casefold()
+        if key in names or "\\" in name or ":" in name or not name:
+            return fail("NAME", "请分批打包同名文件，并避开反斜杠和冒号。")
+        names.add(key)
+    try:
+        method = zipfile.ZIP_STORED if store == "true" else zipfile.ZIP_DEFLATED
+        with zipfile.ZipFile(output, "x", compression=method, strict_timestamps=False) as archive:
+            for i, source in enumerate(files):
+                send("progress", percent=100*i/len(files), message=f"正在打包 {i+1}/{len(files)}")
+                archive.write(source, Path(source).name)
+    except (OSError, ValueError, zipfile.LargeZipFile):
+        return fail("PACK", "打包失败，请检查本地输入和磁盘空间。")
+    send("progress", percent=100)
+    send("result", status="ok", outputs=[dict(path=str(output), isDirectory=False)])
+
+
+if __name__ == "__main__":
+    process(json.loads(sys.stdin.buffer.readline()))

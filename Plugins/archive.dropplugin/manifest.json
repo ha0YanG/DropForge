@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "1.0",
+  "id": "local.dropforge.archive",
+  "name": "解压工具",
+  "version": "0.4.0",
+  "runtime": "cli",
+  "entry": "ForgeWorker",
+  "timeoutSeconds": 600,
+  "actions": [
+    {
+      "id": "extract",
+      "title": "解压到当前目录",
+      "icon": "folder",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "7z",
+          "zip",
+          "tar",
+          "rar",
+          "tgz",
+          "gz",
+          "xz",
+          "bz2",
+          "tbz",
+          "tbz2",
+          "txz",
+          "cpio"
+        ]
+      },
+      "outputBehavior": "shelf_bubble"
+    },
+    {
+      "id": "extract_to",
+      "title": "解压到指定目录…",
+      "icon": "folder.badge.plus",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "7z",
+          "zip",
+          "tar",
+          "rar",
+          "tgz",
+          "gz",
+          "xz",
+          "bz2",
+          "tbz",
+          "tbz2",
+          "txz",
+          "cpio"
+        ]
+      },
+      "outputBehavior": "shelf_bubble",
+      "paramsUI": [
+        {
+          "key": "directory_picker",
+          "type": "directory_picker",
+          "label": "解压到指定目录…",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "extract_to_temp",
+      "title": "临时解压并浏览",
+      "icon": "folder.badge.clock",
+      "category": "specialized",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false,
+        "extensions": [
+          "7z",
+          "zip",
+          "tar",
+          "rar",
+          "tgz",
+          "gz",
+          "xz",
+          "bz2",
+          "tbz",
+          "tbz2",
+          "txz",
+          "cpio"
+        ]
+      },
+      "outputBehavior": "temp_browser"
+    }
+  ]
+}

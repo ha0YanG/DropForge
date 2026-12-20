@@ -1,0 +1,126 @@
+#!/usr/bin/python3 -I
+"""Offline MP3 conversion using system codecs. Ogg Opus framing per RFC 3533/7845."""
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+
+
+def require(valid):
+    if not valid:
+        raise ValueError("Unsupported audio structure")
+
+
+def crc_entry(value):
+    value <<= 24
+    for _ in range(8):
+        value = ((value << 1) ^ (0x04c11db7 if value & 0x80000000 else 0)) & 0xffffffff
+    return value
+
+
+CRC = [crc_entry(i) for i in range(256)]
+
+
+def page(out, index, flags, position, payload):
+    full, rest = divmod(len(payload), 255)
+    table = bytes([255]*full + [rest])
+    header = struct.pack("<4sBBQIIIB", b"OggS", 0, flags, position, 1, index, 0, len(table))
+    block = bytearray(header + table + payload)
+    crc = 0
+    for byte in block:
+        crc = ((crc << 8) & 0xffffffff) ^ CRC[(crc >> 24) ^ byte]
+    struct.pack_into("<I", block, 22, crc)
+    out.write(block)
+
+
+def wrap_opus(caf, output):
+    # Parse only the local afconvert output. Keep packet data and size table streamed.
+    chunks = {}
+    total = caf.stat().st_size
+    with caf.open("rb") as audio, caf.open("rb") as sizes, output.open("xb") as out:
+        require(audio.read(8) == b"caff\x00\x01\x00\x00")
+        while audio.tell() < total:
+            tag, length = struct.unpack(">4sQ", audio.read(12))
+            require(audio.tell() + length <= total)
+            chunks[tag] = (audio.tell(), length)
+            audio.seek(length, 1)
+        desc, table, data = (chunks[k] for k in (b"desc", b"pakt", b"data"))
+        audio.seek(desc[0])
+        rate, codec, _, fixed, frames, channels, _ = struct.unpack(">d4s5I", audio.read(32))
+        require(rate == 48000 and codec == b"opus" and not fixed and frames and channels in (1, 2))
+        sizes.seek(table[0])
+        count, valid, skip, padding = struct.unpack(">QQII", sizes.read(24))
+        require(count and valid and skip <= 65535 and padding < frames)
+        require(count*frames == skip + valid + padding)
+        audio.seek(data[0]+4)
+        page(out, 0, 2, 0, b"OpusHead"+struct.pack("<BBHIhB", 1, channels, skip, 48000, 0, 0))
+        page(out, 1, 0, 0, b"OpusTags"+struct.pack("<I", 9)+b"DropForge"+bytes(4))
+        for i in range(count):
+            length = 0
+            for _ in range(5):
+                byte, = sizes.read(1)
+                length = (length << 7) | (byte & 127)
+                if byte < 128:
+                    break
+            require(byte < 128 and 0 < length <= 65535 and sizes.tell() <= sum(table))
+            packet = audio.read(length)
+            require(len(packet) == length)
+            last = i+1 == count
+            page(out, i+2, 4 if last else 0, skip+valid if last else (i+1)*frames, packet)
+        require(audio.tell() == sum(data))
+
+
+def convert(source, output, ogg):
+    info = subprocess.run(["/usr/bin/afinfo", str(source)], capture_output=True, check=True)
+    require(any(line.split(b":", 1)[-1].strip() == b"MPG3"
+                for line in info.stdout.splitlines() if line.startswith(b"File type ID:")))
+    target = output.with_suffix(".caf") if ogg else output
+    fmt = ["-f", "caff", "-d", "opus@48000"] if ogg else ["-f", "WAVE", "-d", "LEI16"]
+    subprocess.run(["/usr/bin/afconvert", *fmt, str(source), str(target)],
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True)
+    if ogg:
+        try:
+            wrap_opus(target, output)
+        finally:
+            target.unlink()
+    require(output.stat().st_size > 44)
+
+
+def process(job):
+    def send(kind, **fields):
+        print(json.dumps(dict(type=kind, taskId=job["taskId"], **fields), ensure_ascii=False), flush=True)
+
+    def fail(code, text):
+        send("result", status="error", errorCode=code, errorMessage=text)
+
+    if job.get("type") != "execute" or job.get("actionId") != "example_mp3_convert":
+        return fail("ACTION", "请核对动作 ID。")
+    files = job["inputs"]
+    fmt = job["params"].get("format")
+    if not files or fmt not in ("WAV", "OGG (Opus)"):
+        return fail("PARAMS", "请选择 MP3 和目标格式。")
+    ogg = fmt == "OGG (Opus)"
+    suffix = ".ogg" if ogg else ".wav"
+    outputs = []
+    try:
+        for i, path in enumerate(files):
+            source = Path(path)
+            require(source.suffix.lower() == ".mp3" and source.is_absolute())
+            send("progress", percent=100*i/len(files), message=f"正在转码 {i+1}/{len(files)}")
+            root = Path(job["outputDir"])
+            output = root / (source.stem+suffix)
+            number = 0
+            while output.exists():
+                number += 1
+                output = root / f"{source.stem} ({number}){suffix}"
+            convert(source, output, ogg)
+            outputs.append(dict(path=str(output), isDirectory=False))
+    except (OSError, subprocess.CalledProcessError, KeyError, ValueError, struct.error):
+        return fail("AUDIO", "请确认输入为可解码的 MP3，系统支持所选编码且磁盘空间充足。")
+    send("progress", percent=100)
+    send("result", status="ok", outputs=outputs)
+
+
+if __name__ == "__main__":
+    process(json.loads(sys.stdin.buffer.readline()))

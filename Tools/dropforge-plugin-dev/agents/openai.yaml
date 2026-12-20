@@ -1,0 +1,4 @@
+interface:
+  display_name: "DropForge 插件开发"
+  short_description: "开发转换和归档插件，检查联网用途、用户授权与产物保真"
+  default_prompt: "使用 $dropforge-plugin-dev 开发 MP3 批量转 WAV 和 OGG 的本地插件，保留原始文件及音频内容，验证后交付 ZIP。"

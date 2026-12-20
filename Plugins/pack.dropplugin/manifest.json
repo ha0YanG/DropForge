@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0",
+  "id": "local.dropforge.pack",
+  "name": "7z 打包",
+  "version": "0.2.0",
+  "runtime": "cli",
+  "entry": "ForgeWorker",
+  "timeoutSeconds": 600,
+  "actions": [
+    {
+      "id": "pack7",
+      "title": "压缩为 7z",
+      "icon": "archivebox.fill",
+      "category": "fallback",
+      "match": {
+        "minCount": 1,
+        "maxCount": null,
+        "allowDirectories": false
+      },
+      "outputBehavior": "shelf_bubble"
+    }
+  ]
+}
