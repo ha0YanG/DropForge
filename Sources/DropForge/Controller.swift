@@ -4,12 +4,6 @@ import ForgeCore
 import QuickLookUI
 
 enum Page { case home, drop, actions, results, message, working, parameters, preferences, extensions }
-struct Recent: Codable {
-    let name: String
-    let date: Date
-    let success: Bool
-    let cancelled: Bool?
-}
 
 @MainActor
 final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
@@ -91,7 +85,7 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
             }
             let window = try HexWindow(file:file)
             present(window)
-            record("十六进制查看")
+            record("十六进制查看", outputs:[file])
         } catch { message(error.localizedDescription,error:true) }
     }
 
@@ -107,6 +101,7 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
     var splitInput = ""
 
     func showResults(from origin: Page) {
+        leaveRecent()
         resultsOrigin = origin
         show(.results)
     }
@@ -120,7 +115,11 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
     var results = [URL]()
     @Published var missing = Set<URL>()
     @Published var selected: URL?
-    var recent = [Recent]()
+    var recent = [RecentTask]()
+    private(set) var recentPage: RecentTask?
+    private var shelfSelection: URL?
+    private var historyCheck: Task<Void,Never>?
+    @Published private(set) var unavailable = Set<RecentFile>()
     var notice = ""
     var failed = false
     var canReceive: Bool { !exporting && !pickingFolder && gate.state != .suppressed }
@@ -210,7 +209,7 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
             reloadPlugins()
         } catch { pluginFailure = "无法加载内置插件。" + error.localizedDescription }
         if let data = UserDefaults.standard.data(forKey: "recent"),
-           let stored = try? JSONDecoder().decode([Recent].self, from: data) {
+           let stored = try? JSONDecoder().decode([RecentTask].self, from: data) {
             recent = Array(stored.prefix(5))
         }
     }
@@ -468,7 +467,9 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         if next != .results { panel.endPreview() }
         if next != .parameters { promptTask = nil }
         if next == .working { hiddenProgress = false }
+        if next != .results { leaveRecent() }
         page = next
+        observeRecent()
         refreshStatus()
         let view = NSHostingView(rootView: ForgeCard(owner: self, page: next))
         let size = view.fittingSize
@@ -502,7 +503,9 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         panel.orderOut(nil)
         panel.contentView = nil
         promptTask = nil
+        leaveRecent()
         page = nil
+        observeRecent()
         refreshStatus()
     }
 
@@ -518,12 +521,95 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         }
     }
 
-    func record(_ title: String, success: Bool = true, inputs:[URL]? = nil, cancelled:Bool = false) {
-        let files = inputs ?? self.files
-        let suffix = files.count == 1 ? (files.first?.lastPathComponent ?? "") : "\(files.count) 个文件"
-        recent.insert(Recent(name: title + " · " + suffix, date: Date(), success: success, cancelled:cancelled), at: 0)
-        recent = Array(recent.prefix(5))
-        UserDefaults.standard.set(try? JSONEncoder().encode(recent), forKey: "recent")
+    func record(_ title: String, success: Bool = true, inputs:[URL]? = nil, cancelled:Bool = false,
+                outputs:[URL] = [], temporary:Bool = false) {
+        let task = RecentTask(title:title, inputs:inputs ?? files, outputs:outputs,
+                              success:success, cancelled:cancelled, temporary:temporary)
+        recent = [task] + recent.prefix(4)
+        UserDefaults.standard.set(try? JSONEncoder().encode(recent), forKey:"recent")
+    }
+
+    var displayedResults: [URL] {
+        if let task = recentPage { return task.outputs?.map(\.url) ?? [] }
+        return results
+    }
+
+    func openRecent(_ task: RecentTask) {
+        shelfSelection = selected
+        recentPage = task
+        resultsOrigin = .home
+        selected = task.outputs?.first(where: { !unavailable.contains($0) })?.url
+        show(.results)
+    }
+
+    private func leaveRecent() {
+        guard recentPage != nil else { return }
+        recentPage = nil
+        selected = shelfSelection.flatMap { results.contains($0) && !missing.contains($0) ? $0 : nil }
+            ?? results.first { !missing.contains($0) }
+        shelfSelection = nil
+    }
+
+    // Recheck only while a relevant panel is visible. History can refer to a
+    // previous app session, or to a different file now occupying a shelf URL.
+    private func observeRecent() {
+        historyCheck?.cancel()
+        historyCheck = nil
+        guard page == .home || recentPage != nil else { return }
+        let entries = recentPage?.outputs ?? recent.flatMap { $0.outputs ?? [] }
+        guard !entries.isEmpty else { return }
+        // Keep the other rows' strike marks intact while viewing one task.
+        let otherMissing = recentPage == nil ? Set<RecentFile>() : unavailable.subtracting(entries)
+        historyCheck = Task { [weak self] in
+            while !Task.isCancelled {
+                let gone = await Task.detached(priority:.utility) {
+                    otherMissing.union(entries.filter { !$0.available })
+                }.value
+                guard !Task.isCancelled else { return }
+                self?.applyRecentStatus(gone)
+                do { try await Task.sleep(for:.seconds(entries.count > 256 ? 4 : 1)) }
+                catch { return }
+            }
+        }
+    }
+
+    private func applyRecentStatus(_ gone: Set<RecentFile>) {
+        if unavailable != gone { unavailable = gone }
+        guard let entries = recentPage?.outputs else { return }
+        if let url = panel.previewURL, isUnavailable(url) { panel.endPreview() }
+        if selected.map(isUnavailable) ?? true {
+            let first = entries.first(where:{ !gone.contains($0) })?.url
+            if selected != first { selected = first }
+        }
+    }
+
+    func isUnavailable(_ file: URL) -> Bool {
+        guard let task = recentPage else { return missing.contains(file) }
+        guard let entry = task.outputs?.first(where:{ $0.url == file }) else { return true }
+        return unavailable.contains(entry)
+    }
+
+    // Check again at point of use, even between two background refreshes.
+    func canUseResult(_ file: URL) -> Bool {
+        if let task = recentPage {
+            guard let entry = task.outputs?.first(where:{ $0.url == file }) else { return false }
+            guard entry.available else {
+                applyRecentStatus(unavailable.union([entry]))
+                return false
+            }
+            return true
+        }
+        guard !missing.contains(file), FileManager.default.fileExists(atPath:file.path) else {
+            markMissing(file)
+            return false
+        }
+        return true
+    }
+
+    func reveal(_ file: URL) {
+        guard canUseResult(file) else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([file])
+        close()
     }
 
     func copyPaths() {
@@ -596,20 +682,26 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
     private func markMissing(_ file: URL) {
         if !missing.contains(file) { missing.insert(file) }
         unwatch(file)
+        guard recentPage == nil else { return }
         if panel.previewURL == file { panel.endPreview() }
         if selected == file { selected = results.first { !missing.contains($0) } }
     }
 
     func preview(_ file: URL) {
-        guard !missing.contains(file), FileManager.default.fileExists(atPath: file.path) else {
-            markMissing(file); return
-        }
+        guard canUseResult(file) else { return }
         selected = file
         panel.preview(file)
     }
 
     func remove(_ file: URL) {
         if panel.previewURL == file { panel.endPreview() }
+        if recentPage != nil {
+            recentPage?.outputs?.removeAll { $0.url == file }
+            if displayedResults.isEmpty { backFromResults(); return }
+            if selected == file { selected = displayedResults.first { !isUnavailable($0) } }
+            show(.results)
+            return
+        }
         unwatch(file)
         missing.remove(file)
         results.removeAll { $0 == file }
@@ -620,7 +712,8 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
 
     func exportFinished(_ file: URL, operation: NSDragOperation) {
         if operation.contains(.move), !FileManager.default.fileExists(atPath: file.path) {
-            remove(file)
+            if recentPage != nil { _ = canUseResult(file) }
+            else { remove(file) }
         } else if operation.contains(.copy) {
             message("目标应用接收了副本，原文件已保留")
         }

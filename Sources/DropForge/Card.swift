@@ -132,17 +132,11 @@ struct ForgeCard: View {
                 .foregroundStyle(.secondary).font(.callout)
         } else {
             Text("最近任务").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-            VStack(spacing: 11) {
+            VStack(spacing: 1) {
                 ForEach(Array(owner.recent.enumerated()), id: \.offset) { _,item in
-                    HStack {
-                        Image(systemName: item.cancelled == true ? "minus.circle" : item.success ? "checkmark.circle" : "exclamationmark.circle")
-                            .foregroundStyle(item.cancelled == true ? Color.secondary : item.success ? Color.green : Color.orange)
-                        Text(item.name).lineLimit(1).truncationMode(.middle)
-                        Spacer(minLength: 5)
-                        Text(item.date, style: .time).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                    }
+                    RecentRow(item:item, unavailable:owner.unavailable) { owner.openRecent(item) }
                 }
-            }
+            }.padding(.vertical,-5)
         }
         Divider()
         HStack {
@@ -280,40 +274,93 @@ struct ForgeCard: View {
     }
 
     @ViewBuilder var results: some View {
-        pageHeader("处理结果", count: owner.results.count, back: owner.backFromResults)
-        ScrollView {
-            LazyVStack(spacing: 4) {
-                ForEach(owner.results, id: \.self) { file in
-                    let gone = owner.missing.contains(file)
-                    HStack(spacing: 8) {
-                        HStack(spacing: 7) {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: file.path))
-                                .resizable().frame(width: 27, height: 27)
-                            Text(file.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                            Spacer(minLength: 0)
-                        }.frame(maxHeight: .infinity)
-                            .overlay { if !gone { DragHandle(file: file, owner: owner) } }
-                            .help(file.path)
-                        if gone { Text("已删除").font(.caption) }
-                        else {
-                            Button("预览") { owner.preview(file) }.buttonStyle(.plain).foregroundStyle(.blue)
-                            Button { NSWorkspace.shared.activateFileViewerSelecting([file]); owner.close() } label: {
-                                Image(systemName: "magnifyingglass")
-                            }.buttonStyle(.plain).help("在访达中显示")
-                        }
-                        Button { owner.remove(file) } label: {
-                            Image(systemName: "xmark").font(.caption.weight(.semibold))
-                        }.buttonStyle(.plain).help("从列表移除，保留磁盘文件")
-                    }.padding(.horizontal, 9).frame(height: 43).opacity(gone ? 0.5 : 1)
-                        .background(owner.selected == file ? Color.blue.opacity(0.12) : Color.primary.opacity(0.045),
-                                    in: .rect(cornerRadius: 10))
+        let entries = owner.displayedResults
+        pageHeader("处理结果", count: entries.count, back: owner.backFromResults)
+        if entries.isEmpty, let task = owner.recentPage {
+            Text(task.name).lineLimit(1).truncationMode(.middle)
+            Label(task.emptyMessage,systemImage:"info.circle")
+                .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 4) {
+                    ForEach(entries, id: \.self) { file in
+                        let gone = owner.isUnavailable(file)
+                        HStack(spacing: 8) {
+                            HStack(spacing: 7) {
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: file.path))
+                                    .resizable().frame(width: 27, height: 27)
+                                Text(file.lastPathComponent).strikethrough(gone).lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 0)
+                            }.frame(maxHeight: .infinity)
+                                .overlay { if !gone { DragHandle(file: file, owner: owner) } }
+                                .help(file.path)
+                            if gone {
+                                Text(owner.recentPage?.temporary == true ? "已清理" : "已移动或删除")
+                                    .font(.caption).fixedSize()
+                            }
+                            else {
+                                Button("预览") { owner.preview(file) }.buttonStyle(.plain).foregroundStyle(.blue)
+                                Button { owner.reveal(file) } label: {
+                                    Image(systemName: "magnifyingglass")
+                                }.buttonStyle(.plain).help("在访达中显示")
+                            }
+                            Button { owner.remove(file) } label: {
+                                Image(systemName: "xmark").font(.caption.weight(.semibold))
+                            }.buttonStyle(.plain).help("从列表移除，保留磁盘文件")
+                        }.padding(.horizontal, 9).frame(height: 43).opacity(gone ? 0.5 : 1)
+                            .background(owner.selected == file ? Color.blue.opacity(0.12) : Color.primary.opacity(0.045),
+                                        in: .rect(cornerRadius: 10))
+                    }
                 }
+            }.frame(height: CGFloat(max(1,min(5, entries.count)) * 47 - 4))
+            if owner.recentPage == nil, let note = owner.resultNote {
+                Label(note,systemImage:"info.circle").font(.caption).foregroundStyle(.secondary)
             }
-        }.frame(height: CGFloat(min(5, owner.results.count) * 47 - 4))
-        if let note = owner.resultNote {
-            Label(note,systemImage:"info.circle").font(.caption).foregroundStyle(.secondary)
+            Text(owner.selected == nil ? "原位置已找不到结果" : "按空格键快速预览")
+                .font(.caption).foregroundStyle(.secondary)
         }
-        Text("Space以进行快速预览").font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+private struct RecentRow: View {
+    let item: RecentTask
+    let unavailable: Set<RecentFile>
+    let open: () -> Void
+    @ViewState private var hover = false
+
+    var body: some View {
+        let files = item.outputs ?? []
+        let missingCount = files.lazy.filter { unavailable.contains($0) }.count
+        let gone = !files.isEmpty && missingCount == files.count
+        let partial = missingCount > 0 && !gone
+        Button(action:open) {
+            HStack(spacing:6) {
+                Image(systemName: item.cancelled == true ? "minus.circle" : item.success ? "checkmark.circle" : "exclamationmark.circle")
+                    .foregroundStyle(item.cancelled == true ? Color.secondary : item.success ? Color.green : Color.orange)
+                if let split = item.name.range(of:" · ") {
+                    HStack(spacing:0) {
+                        Text(String(item.name[..<split.upperBound])).layoutPriority(1)
+                        Text(String(item.name[split.upperBound...])).strikethrough(gone)
+                            .foregroundStyle(gone ? Color.secondary : Color.primary).truncationMode(.middle)
+                    }.lineLimit(1)
+                } else {
+                    Text(item.name).strikethrough(gone).lineLimit(1).truncationMode(.middle)
+                }
+                Spacer(minLength:0)
+                if partial { Text("缺 \(missingCount) 项").font(.caption).foregroundStyle(.secondary).fixedSize() }
+                TimelineView(.periodic(from:item.date,by:60)) { context in
+                    Text(item.elapsed(at:context.date)).font(.caption).monospacedDigit()
+                        .foregroundStyle(.secondary).fixedSize()
+                }.layoutPriority(2)
+            }
+            .frame(height:27)
+            .background(.primary.opacity(hover ? 0.08 : 0),in:.rect(cornerRadius:7))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(item.name + (gone ? "（结果已移动或删除）" : ""))
+        .accessibilityHint(gone ? "查看已失效的处理结果" : "查看本次处理结果")
     }
 }
 

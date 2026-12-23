@@ -2,11 +2,11 @@
 
 **把文件拖到 Mac 屏幕顶部，选择操作，再把结果拖走。**
 
-DropForge 是一款用 Swift、SwiftUI 和 AppKit 编写的 macOS 菜单栏工具。它会根据文件类型和数量列出可用操作，处理完成后可以用空格预览、在访达中定位，或直接将结果拖入其他应用。
+DropForge 是一款用 Swift、SwiftUI 和 AppKit 编写的 macOS 菜单栏工具。它会根据文件类型和数量列出可用操作，处理完成后可以用空格预览、在访达中定位，或直接将结果拖入其他应用。点开菜单中的最近任务，可以再次查看该次处理结果。
 
 *A macOS menu bar utility for converting files, packaging archives and dragging the results into other apps.*
 
-**0.4.3** · Apple Silicon · macOS 26+ · Swift 6 · [MIT](LICENSE)
+**0.4.4** · Apple Silicon · macOS 26+ · Swift 6 · [MITNC-1.0](LICENSE)
 
 [使用指南](USAGE.md) · [插件开发](PLUGINS.md) · [隐私说明](PRIVACY.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
 
@@ -65,6 +65,10 @@ open .build/DropForge.app
 
 ## 许可与分发
 
-DropForge 自有代码适用 [MIT License](LICENSE)。第三方资源及独立工具各自保留原许可，详见 [NOTICE](Vendor/NOTICE.txt)。仓库没有打包 7zz、cwebp 或预编译应用。
+从 0.4.4 起，DropForge 自有代码、文档、示例插件和插件开发 Skill 采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，标识为 `LicenseRef-MITNC-1.0`。[v0.4.3](https://github.com/ha0YanG/DropForge/blob/v0.4.3/LICENSE) 已按 MIT 授予的权利继续有效。
+
+[许可证第 2 条](LICENSE) 排除了 Anthropic, PBC、其关联方及条款所列的其他主体。其他使用者可按条款使用、修改、商用和再分发。分发时须保留版权和许可声明，并确保第 2 条继续适用于再分发、再许可和衍生作品。因存在主体限制，本项目属于源码可用（source-available）项目，不符合 OSI 的开源定义。具体范围以[许可全文](LICENSE)为准。
+
+第三方资源及独立工具各自保留原许可，详见 [NOTICE](Vendor/NOTICE.txt)。仓库没有打包 7zz、cwebp 或预编译应用。
 
 如需公开分发编译好的应用，请单独核对 7-Zip 的 LGPL、unRAR 限制及其他组件条款，安排相应源码的提供方式，并保留各项许可。开发者签名和公证可能公开签名人信息，详见[发布注意事项](CONTRIBUTING.md)。

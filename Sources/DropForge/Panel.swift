@@ -122,7 +122,7 @@ final class FileHandleView: NSView, NSDraggingSource {
         if event.clickCount == 2, let file { owner?.preview(file) }
     }
     override func mouseDragged(with event: NSEvent) {
-        guard let start, let file, FileManager.default.fileExists(atPath: file.path) else { return }
+        guard let start, let file, owner?.canUseResult(file) == true else { return }
         let p = event.locationInWindow
         guard hypot(start.x - p.x, start.y - p.y) > 3 else { return }
         self.start = nil

@@ -27,6 +27,7 @@ for tool in ForgeWorker 7zz cwebp; do
 done
 cp -R Plugins "$dest/Contents/Resources/"
 cp Vendor/*.txt Vendor/theme1.xml "$dest/Contents/Resources/"
+cp LICENSE "$dest/Contents/Resources/DropForge-LICENSE.txt"
 cp Info.plist "$dest/Contents/Info.plist"
 cp "$build/DropForge.icns" "$dest/Contents/Resources/"
 codesign --force --sign - --timestamp=none "$dest"

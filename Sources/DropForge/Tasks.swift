@@ -154,20 +154,21 @@ extension Controller {
         let showingPrompt = promptTask === item
         jobs.removeAll { $0 === item }
         let cancelled = reply.errorCode == "CANCEL"
-        record(item.title,success:reply.status == "ok",inputs:item.inputs,cancelled:cancelled)
+        let outputs = reply.outputs.map { URL(fileURLWithPath:$0.path,isDirectory:$0.isDirectory) }
+        record(item.title,success:reply.status == "ok",inputs:item.inputs,cancelled:cancelled,
+               outputs:outputs,temporary:item.temporary != nil)
         if terminating {
             item.temporary?.clear()
             if jobs.isEmpty { NSApp.reply(toApplicationShouldTerminate:true) }
             return
         }
-        let outputs = reply.outputs.map { URL(fileURLWithPath:$0.path,isDirectory:$0.isDirectory) }
         if let temp = item.temporary {
             if outputs.isEmpty { temp.clear() }
             else { present(ArchiveWindow(session:temp,outputs:outputs)) }
         } else if !outputs.isEmpty && item.action?.outputBehavior != "silent_toast" {
             let previous = selected
             addResults(outputs)
-            if page == .results, let previous { selected = previous }
+            if page == .results, previous != nil || recentPage != nil { selected = previous }
             resultNote = reply.note
             batchHasResults = true
             batchOrigin = item
